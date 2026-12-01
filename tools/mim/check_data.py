@@ -15,7 +15,8 @@ kloppen met de bron. Dit script controleert in beide richtingen:
 Bekende uitzondering: §3.2.6.1 (Constraint) heeft achttien rijen "van toepassing op <element>";
 metagegevens.json vat die samen tot één regel "van toepassing op (constraint)".
 
-Gebruik: python3 tools/mim-kennis/check_data.py
+Gebruik: python3 tools/mim/check_data.py [<skill> ...]
+Zonder skill: alle skills in tools/mim/skills.py.
 Exitcode 0 = in orde, 1 = fouten.
 """
 import json
@@ -23,10 +24,10 @@ import os
 import re
 import sys
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SKILL = os.path.join(REPO, "mim-kennis")
-sys.path.insert(0, os.path.join(SKILL, "scripts"))
-import mim_bron  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import skills  # noqa: E402
+
+mim_bron = skills.laad(skills.SKILLS[0], "mim_bron")
 
 
 def label(cel):
@@ -65,7 +66,11 @@ def main():
         elif nr.startswith("4.3."):
             bron["ld"][nr] = [(label(c[0]), kard(c[2]), label(c[1])) for c in tabelrijen(p["tekst"]) if len(c) > 2]
 
-    with open(os.path.join(SKILL, "data", "metagegevens.json"), encoding="utf-8") as f:
+    return max(controleer(skill, bron) for skill in skills.gekozen(sys.argv[1:]))
+
+
+def controleer(skill, bron):
+    with open(skills.pad(skill, "data", "metagegevens.json"), encoding="utf-8") as f:
         regels = json.load(f)["regels"]
 
     fouten, gebruikt = [], set()
@@ -102,15 +107,15 @@ def main():
                  if (kant, nr, i) not in gebruikt and not uitzondering(kant, nr, x)]
 
     n_bron = sum(len(v) for k in bron for v in bron[k].values())
-    print(f"{len(regels)} regels in metagegevens.json, {n_bron} tabelrijen in §3.2 en §4.3 "
+    print(f"{skill}: {len(regels)} regels in metagegevens.json, {n_bron} tabelrijen in §3.2 en §4.3 "
           f"({mim_bron.REPO}@{mim_bron.COMMIT[:10]}).")
     alle = fouten + ontbreekt
     if alle:
-        print(f"{len(alle)} fout(en):")
+        print(f"  {len(alle)} fout(en):")
         for f_ in alle:
             print("  - " + f_)
         return 1
-    print("Geen fouten gevonden.")
+    print("  Geen fouten gevonden.")
     return 0
 
 

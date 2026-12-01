@@ -121,7 +121,7 @@ Eigen uitleg, met de paragraaf waarop hij steunt.
 
 ## 5. Definitie en toepassing per metagegeven
 
-Letterlijke definities uit MIM 1.2. `tools/mim-kennis/check_citaten.py` controleert ze tegen de bron.
+Letterlijke definities uit MIM 1.2. `tools/mim/check_citaten.py` controleert ze tegen de bron.
 
 <!-- BEGIN GEGENEREERD: definities-metagegevens -->
 ### Metagegevens van het informatiemodel (§2.4.1)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_citaten.py - controleert de citaten in mim-kennis tegen de vastgepinde MIM 1.2-bron.
+"""check_citaten.py - controleert de citaten in mim-kennis en mim-combi tegen de vastgepinde MIM 1.2-bron.
 
 Voor beheerders, niet in het skillpakket. Alleen standaardbibliotheek.
 
@@ -13,7 +13,8 @@ De bron is de markdown in Geonovum/MIM-Werkomgeving op de commit in
 scripts/mim_bron.py. Het eerste gebruik haalt die op (netwerk nodig) en bewaart hem
 in de cache; zie mim_bron.cachemap().
 
-Gebruik: python3 tools/mim-kennis/check_citaten.py [--schrijf-index]
+Gebruik: python3 tools/mim/check_citaten.py [<skill> ...] [--schrijf-index]
+Zonder skill: alle skills in tools/mim/skills.py.
 Exitcode 0 = in orde, 1 = fouten.
 """
 import json
@@ -21,14 +22,13 @@ import os
 import re
 import sys
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SKILL = os.path.join(REPO, "mim-kennis")
-sys.path.insert(0, os.path.join(SKILL, "scripts"))
-import mim_bron  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import skills  # noqa: E402
+
+mim_bron = skills.laad(skills.SKILLS[0], "mim_bron")  # gedeeld; check_kennisbank bewaakt dat ze gelijk zijn
 
 SLA_OVER = {"beheer", "assets", "evaluatie"}
 CITAAT_BRON = re.compile(r"^—\s*MIM 1\.2,\s*§([0-9][0-9.]*[0-9]|[0-9])\s*(?:\(([^)]*)\))?\s*$")
-INDEX = os.path.join(SKILL, "data", "paragrafen.json")
 
 fouten = []
 
@@ -83,14 +83,15 @@ def frontmatter(tekst):
     return fm, tekst[eind + 4:]
 
 
-def kennisbestanden():
-    for wortel, _, bestanden in os.walk(SKILL):
-        rel = os.path.relpath(wortel, SKILL)
+def kennisbestanden(skill):
+    basis = skills.pad(skill)
+    for wortel, _, bestanden in os.walk(basis):
+        rel = os.path.relpath(wortel, basis)
         if rel.split(os.sep)[0] in SLA_OVER:
             continue
         for b in bestanden:
             if b.endswith(".md"):
-                yield os.path.relpath(os.path.join(wortel, b), SKILL)
+                yield os.path.relpath(os.path.join(wortel, b), basis)
 
 
 def main():
@@ -105,9 +106,28 @@ def main():
                                         if k == nr or k.startswith(nr + ".")))
         return genorm[nr]
 
+    index = {
+        "about": "Index van alle genummerde paragrafen van MIM 1.2 (vastgestelde versie 13 juni 2024). "
+                 "De tekst zelf zit niet in de skill: scripts/mim.py paragraaf <nr> haalt hem op uit de "
+                 "vastgepinde bron, of open <publicatie>#<anker>. Gegenereerd door tools/mim/check_citaten.py.",
+        "publicatie": mim_bron.PUBLICATIE,
+        "bron": f"https://github.com/{mim_bron.REPO}/tree/{mim_bron.COMMIT}",
+        "licentie": "CC BY 4.0",
+        "paragrafen": mim_bron.index(),
+    }
+    totaal = 0
+    for skill in skills.gekozen(sys.argv[1:]):
+        controleer(skill, paragrafen, bron, index)
+        totaal += len(fouten)
+        fouten.clear()
+    return 1 if totaal else 0
+
+
+def controleer(skill, paragrafen, bron, index):
     n_citaten = n_bestanden = 0
-    for rel in sorted(kennisbestanden()):
-        with open(os.path.join(SKILL, rel), encoding="utf-8") as f:
+    for rel_ in sorted(kennisbestanden(skill)):
+        rel = f"{skill}/{rel_}"
+        with open(skills.pad(skill, rel_), encoding="utf-8") as f:
             fm, lijf = frontmatter(f.read())
         n_bestanden += 1
         lijf = zonder_codeblokken(lijf)
@@ -140,34 +160,25 @@ def main():
             if nr not in paragrafen:
                 fout(rel, f"frontmatter bron noemt onbekende §{nr}")
 
-    index = {
-        "about": "Index van alle genummerde paragrafen van MIM 1.2 (vastgestelde versie 13 juni 2024). "
-                 "De tekst zelf zit niet in de skill: scripts/mim.py paragraaf <nr> haalt hem op uit de "
-                 "vastgepinde bron, of open <publicatie>#<anker>. Gegenereerd door tools/mim-kennis/check_citaten.py.",
-        "publicatie": mim_bron.PUBLICATIE,
-        "bron": f"https://github.com/{mim_bron.REPO}/tree/{mim_bron.COMMIT}",
-        "licentie": "CC BY 4.0",
-        "paragrafen": mim_bron.index(),
-    }
+    pad = skills.pad(skill, "data", "paragrafen.json")
     if "--schrijf-index" in sys.argv:
-        with open(INDEX, "w", encoding="utf-8") as f:
+        with open(pad, "w", encoding="utf-8") as f:
             f.write(index_json(index))
-    elif not os.path.exists(INDEX):
-        fout("data/paragrafen.json", "ontbreekt; draai met --schrijf-index")
+    elif not os.path.exists(pad):
+        fout(f"{skill}/data/paragrafen.json", "ontbreekt; draai met --schrijf-index")
     else:
-        with open(INDEX, encoding="utf-8") as f:
+        with open(pad, encoding="utf-8") as f:
             if json.load(f) != index:
-                fout("data/paragrafen.json", "wijkt af van de bron; draai met --schrijf-index")
+                fout(f"{skill}/data/paragrafen.json", "wijkt af van de bron; draai met --schrijf-index")
 
-    print(f"{n_bestanden} kennisbestanden, {n_citaten} citaten gecontroleerd tegen "
+    print(f"{skill}: {n_bestanden} kennisbestanden, {n_citaten} citaten gecontroleerd tegen "
           f"{mim_bron.REPO}@{mim_bron.COMMIT[:10]}.")
     if fouten:
-        print(f"{len(fouten)} fout(en):")
+        print(f"  {len(fouten)} fout(en):")
         for f_ in fouten:
             print("  - " + f_)
-        return 1
-    print("Geen fouten gevonden.")
-    return 0
+    else:
+        print("  Geen fouten gevonden.")
 
 
 if __name__ == "__main__":

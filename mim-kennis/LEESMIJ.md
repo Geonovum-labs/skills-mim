@@ -23,7 +23,7 @@ mim-kennis/
 ├── scripts/                     mim.py (opzoeken), mim_bron.py (MIM-tekst op afroep uit de vastgepinde bron)
 ├── assets/                      mim.ttl, mim-shapes.ttl (uit de werkbron)
 
-../tools/mim-kennis/             controles voor beheerders, niet in de skill
+../tools/mim/             controles voor beheerders, niet in de skill
 ├── check_citaten.py             citaten en §-verwijzingen tegen de bron; schrijft data/paragrafen.json
 ├── check_data.py                data/metagegevens.json tegen de tabellen in MIM §3.2 en §4.3
 └── check_kennisbank.py          frontmatter, links, gegenereerde tabellen, woordenlijst, about-velden, lengte SKILL.md
@@ -39,12 +39,12 @@ Waarom: de citaten in de kennisbestanden zijn de waarde; de volledige tekst dien
 
 ## Controleren
 
-Vanuit de root van de repo:
+Vanuit de root van de repo. De controles gelden ook voor `mim-combi`, dat dezelfde kennisbank bevat; `check_kennisbank.py` meldt het als gedeelde bestanden uit elkaar lopen. Geef een skillnaam mee om er één te controleren.
 
 ```bash
-python3 tools/mim-kennis/check_citaten.py      # citaten woordelijk in de bron, §-verwijzingen, index (netwerk of cache nodig)
-python3 tools/mim-kennis/check_data.py         # metagegevens.json tegen de tabellen in de bron (netwerk of cache nodig)
-python3 tools/mim-kennis/check_kennisbank.py   # frontmatter, links, gegenereerde tabellen, woordenlijst, about-velden, SKILL.md < 500 regels
+python3 tools/mim/check_citaten.py      # citaten woordelijk in de bron, §-verwijzingen, index (netwerk of cache nodig)
+python3 tools/mim/check_data.py         # metagegevens.json tegen de tabellen in de bron (netwerk of cache nodig)
+python3 tools/mim/check_kennisbank.py   # frontmatter, links, gegenereerde tabellen, woordenlijst, about-velden, SKILL.md < 500 regels
 ```
 
 Draai beide na elke wijziging. Na een nieuwe bron-commit: `check_citaten.py --schrijf-index` vernieuwt `data/paragrafen.json`.

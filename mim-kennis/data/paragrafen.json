@@ -1,5 +1,5 @@
 {
- "about": "Index van alle genummerde paragrafen van MIM 1.2 (vastgestelde versie 13 juni 2024). De tekst zelf zit niet in de skill: scripts/mim.py paragraaf <nr> haalt hem op uit de vastgepinde bron, of open <publicatie>#<anker>. Gegenereerd door tools/mim-kennis/check_citaten.py.",
+ "about": "Index van alle genummerde paragrafen van MIM 1.2 (vastgestelde versie 13 juni 2024). De tekst zelf zit niet in de skill: scripts/mim.py paragraaf <nr> haalt hem op uit de vastgepinde bron, of open <publicatie>#<anker>. Gegenereerd door tools/mim/check_citaten.py.",
  "publicatie": "https://docs.geostandaarden.nl/mim/def-st-mim-20240613/",
  "bron": "https://github.com/Geonovum/MIM-Werkomgeving/tree/3130c277ec638b26e845aac3cf6227ad8b620d33",
  "licentie": "CC BY 4.0",
