@@ -64,11 +64,12 @@ def paragraaf_tekst(nr, met_sub=False):
              if (k == nr or k.startswith(nr + ".")) and i["bestand"]}
     par = mim_bron.alle_paragrafen(bestanden=nodig)
     p = par[nr]
+    xref = {i["anker"]: mim_bron.xref_tekst(k, i["titel"]) for k, i in index.items()}
     if met_sub:
-        tekst = "\n\n".join(f"§{k} {s['titel']}\n\n{s['tekst']}" for k, s in par.items()
-                            if k == nr or k.startswith(nr + "."))
+        tekst = "\n\n".join(f"§{k} {s['titel']}\n\n{mim_bron.leesbaar(s['tekst'], xref)}"
+                            for k, s in par.items() if k == nr or k.startswith(nr + "."))
     else:
-        tekst = p["tekst"]
+        tekst = mim_bron.leesbaar(p["tekst"], xref)
     return {"nr": nr, "titel": p["titel"], "bestand": p["bestand"], "tekst": tekst,
             "url": mim_bron.url(index[nr]["anker"])}
 

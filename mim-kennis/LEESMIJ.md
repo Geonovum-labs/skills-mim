@@ -31,7 +31,7 @@ mim-kennis/
 
 ## De MIM-tekst zit niet in de skill
 
-De bron is de markdown in [Geonovum/MIM-Werkomgeving](https://github.com/Geonovum/MIM-Werkomgeving), vastgepind op commit `3130c277ec` ("Create DEF-mim-20240613.html", 13 juni 2024). Er is geen tag voor 1.2; de hoofdstukbestanden zijn sinds april 2024 niet gewijzigd, dus deze commit is de vastgestelde tekst.
+De bron is de markdown in [Geonovum/MIM-Werkomgeving](https://github.com/Geonovum/MIM-Werkomgeving), vastgepind op commit `3130c277ec` ("Create DEF-mim-20240613.html", 13 juni 2024). Er is geen tag voor 1.2. Op deze commit zijn alle bronbestanden voor het laatst gewijzigd op of vóór 13 juni 2024, en alle 373 paragraafnummers, titels en ankers en alle 309 citaten kloppen met de gepubliceerde versie. Gebruik niet `master`: `MetamodelLD.md` is daar in juni 2025 nog gewijzigd.
 
 `scripts/mim_bron.py` haalt een hoofdstuk op als dat nodig is, nummert de koppen zoals ReSpec dat doet (zelfde nummers, titels en ankers als de gepubliceerde versie, voor alle 373 paragrafen) en bewaart het in `~/.cache/mim-kennis/<commit>` (of `$MIM_BRON_CACHE`). Zonder netwerk en zonder cache geeft `mim.py paragraaf` exitcode 3 met de URL van de paragraaf.
 

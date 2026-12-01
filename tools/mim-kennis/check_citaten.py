@@ -16,7 +16,6 @@ in de cache; zie mim_bron.cachemap().
 Gebruik: python3 tools/mim-kennis/check_citaten.py [--schrijf-index]
 Exitcode 0 = in orde, 1 = fouten.
 """
-import html
 import json
 import os
 import re
@@ -42,14 +41,11 @@ XREF = {}  # anker -> zoals ReSpec een [[[#anker]]]-verwijzing toont, bv. "1.11 
 
 
 def norm(s):
-    """Vergelijkbare platte tekst uit markdown/HTML (bron) of markdown (citaat)."""
-    s = re.sub(r"\[\[\[#([^\]]+)\]\]\]", lambda m: XREF.get(m.group(1), m.group(1)), s)
+    """Vergelijkbare platte tekst uit de bron of een citaat (beide via mim_bron.leesbaar)."""
+    s = mim_bron.leesbaar(s, XREF)
     s = s.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"').replace("´", "'")
     s = s.replace("\\|", "|")
-    s = re.sub(r"\[\[!?([^\]]+)\]\]", r"[\1]", s)            # ReSpec-referentie [[X]] -> [X]
     s = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", s)          # markdown-link/-afbeelding -> tekst
-    s = re.sub(r"</?[a-zA-Z][^>]*>", "", s)                  # HTML-tags (niet '<=' e.d.)
-    s = html.unescape(s).replace("\xa0", " ")
     s = re.sub(r"[`*_]", "", s)
     s = re.sub(r"^\s*>\s?", "", s, flags=re.M)
     s = re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", s, flags=re.M)
@@ -92,7 +88,7 @@ def kennisbestanden():
 def main():
     paragrafen = mim_bron.alle_paragrafen()
     for nr, p in paragrafen.items():
-        XREF[p["anker"]] = f"{nr}. {p['titel']}" if "." not in nr else f"{nr} {p['titel']}"
+        XREF[p["anker"]] = mim_bron.xref_tekst(nr, p["titel"])
     genorm = {}
 
     def bron(nr):

@@ -13,7 +13,7 @@ description: >-
   informatiemodel, beschouwingsniveau, mim:-vocabulaire, MIM-toolbox, Imvertor.
   Niet voor MIM-extensies (Kadaster, NEN 3610) of MIM 2.x.
 license: EUPL-1.2
-compatibility: Python 3.8+ (alleen standaardbibliotheek) voor de optionele scripts. Zonder Python werkt de kennisbank ook; zie "Zonder scripts".
+compatibility: Python 3.8+ (alleen standaardbibliotheek) voor de optionele scripts. Zonder Python werkt de kennisbank ook; zie "Zonder scripts". `mim.py paragraaf` haalt de MIM-tekst op en heeft netwerk of een gevulde cache nodig.
 metadata:
   version: "0.1.0"
   nl.gov.status: concept

@@ -10,6 +10,7 @@ Ophalen gebeurt alleen als het nodig is. Opgehaalde hoofdstukken worden bewaard 
 een cachemap (standaard ~/.cache/mim-kennis/<commit>, of $MIM_BRON_CACHE).
 Zonder netwerk en zonder cache is de tekst niet beschikbaar; zie mim.py paragraaf.
 """
+import html
 import os
 import re
 import unicodedata
@@ -66,9 +67,12 @@ def haal(bestand, netwerk=True):
             tekst = r.read().decode("utf-8")
     except OSError as e:
         raise NietBeschikbaar(f"{bestand}: {e}") from e
-    os.makedirs(os.path.dirname(pad), exist_ok=True)
-    with open(pad, "w", encoding="utf-8") as f:
-        f.write(tekst)
+    try:  # cache is een gemak; een map zonder schrijfrechten mag het ophalen niet breken
+        os.makedirs(os.path.dirname(pad), exist_ok=True)
+        with open(pad, "w", encoding="utf-8") as f:
+            f.write(tekst)
+    except OSError:
+        pass
     return tekst
 
 
@@ -85,6 +89,27 @@ def schoon_titel(titel):
 
 
 KOP = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
+
+
+def xref_tekst(nr, titel):
+    """Zoals ReSpec een [[[#anker]]]-verwijzing toont: '4. Titel' of '1.11 Titel'."""
+    return f"{nr}. {titel}" if "." not in nr else f"{nr} {titel}"
+
+
+def leesbaar(tekst, xref):
+    """Brontekst zoals hij in de gepubliceerde versie te lezen is.
+
+    Lost ReSpec-verwijzingen op ([[[#anker]]] via xref {anker: tekst}, [[REF]] -> [REF]),
+    haalt HTML-tags weg (de inhoud blijft) en zet entiteiten om. Markdown blijft staan.
+    """
+    tekst = zonder_commentaar(tekst)
+    tekst = re.sub(r"\[\[\[#([^\]]+)\]\]\]", lambda m: xref.get(m.group(1), m.group(1)), tekst)
+    tekst = re.sub(r"\[\[!?([^\]]+)\]\]", r"[\1]", tekst)
+    tekst = re.sub(r"</dfn>\s*", "</dfn> — ", tekst)  # gedefinieerde term — definitie
+    tekst = re.sub(r"</?[a-zA-Z][^>]*>", "", tekst)
+    tekst = html.unescape(tekst).replace("\xa0", " ")
+    tekst = "\n".join(r.rstrip() for r in tekst.split("\n"))
+    return re.sub(r"\n{3,}", "\n\n", tekst).strip()
 
 
 def zonder_commentaar(tekst):
