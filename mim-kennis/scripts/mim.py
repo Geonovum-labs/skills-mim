@@ -16,7 +16,12 @@ Opdrachten:
 
 Optie --json geeft machineleesbare uitvoer.
 Exitcodes: 0 gevonden, 1 NIET GEVONDEN (bestaat niet), 2 gebruik, 3 NIET BESCHIKBAAR (paragraaf
-bestaat, maar de tekst kon niet worden opgehaald: geen netwerk en niet in de cache).
+bestaat, maar de tekst kon niet worden opgehaald: geen netwerk en niet in de cache), 4 NIET IN DE
+TABEL (metagegeven bestaat in MIM 1.2, maar staat niet in de tabel van dit element).
+
+Exacte namen gaan voor. Is er geen exacte match, dan zoekt het script op een deel van de naam en
+begint de uitvoer met "LET OP: geen exacte match". Met --json heeft elke treffer "match": "exact" of
+"deel". Controleer bij "deel" of het gevonden item echt bedoeld is.
 
 Zonder Python: zie de tabel 'Zonder scripts' in SKILL.md; dezelfde gegevens staan in data/*.json.
 """
@@ -44,6 +49,27 @@ def sleutel(s):
     s = s.lower().replace("«", "").replace("»", "")
     s = re.sub(r"^mim:", "", s)
     return re.sub(r"[\s_\-./]+", "", s)
+
+
+def exact_of_deel(items, k, namen_van):
+    """Geeft (treffers, exact). Exacte sleutel-match gaat voor; anders een deel van de naam."""
+    exact = [x for x in items if any(sleutel(n) == k for n in namen_van(x))]
+    if exact:
+        return exact, True
+    if len(k) < 3:
+        return [], False
+    return [x for x in items if any(k in sleutel(n) for n in namen_van(x))], False
+
+
+def waarschuw_deel(gezocht, gevonden, als_json):
+    """Meldt een niet-exacte match; in tekstmodus vóór de uitvoer."""
+    if not als_json:
+        print(f"LET OP: geen exacte match voor '{gezocht}'. Gevonden op een deel van de naam: "
+              f"{', '.join(gevonden)}. Controleer of dit bedoeld is.\n")
+
+
+def met_match(items, exact):
+    return [dict(x, match="exact" if exact else "deel") for x in items]
 
 
 # ---------------------------------------------------------------- paragrafen
@@ -109,15 +135,9 @@ def cmd_zoek(args, als_json):
     term = " ".join(a for a in args if not a.startswith("--"))
     w = laad("woordenlijst.json")["termen"]
     k = sleutel(term)
-    treffers = []
-    for t in w:
-        namen = [t["term"]] + t.get("synoniemen", []) + t.get("engels", [])
-        if any(sleutel(n) == k for n in namen):
-            treffers.append(t)
-    for t in w:
-        namen = [t["term"]] + t.get("synoniemen", []) + t.get("engels", [])
-        if t not in treffers and any(k and len(k) > 2 and k in sleutel(n) for n in namen):
-            treffers.append(t)
+    treffers, exact = exact_of_deel(
+        w, k, lambda t: [t["term"]] + t.get("synoniemen", []) + t.get("engels", []))
+    meer = len(treffers) > 8
     treffers = treffers[:8]
     if not treffers:
         alle = {}
@@ -131,8 +151,10 @@ def cmd_zoek(args, als_json):
         tekst += " Meld de gebruiker dat de kennisbank dit niet bevat (zie SKILL.md, grondregel 4)."
         return niet_gevonden(tekst, als_json)
     if als_json:
-        print(json.dumps(treffers, ensure_ascii=False, indent=1))
+        print(json.dumps(met_match(treffers, exact), ensure_ascii=False, indent=1))
     else:
+        if not exact:
+            waarschuw_deel(term, [t["term"] for t in treffers] + (["…"] if meer else []), als_json)
         for t in treffers:
             print(f"{t['term']}  ({t['soort']})")
             if t.get("paragrafen"):
@@ -196,26 +218,27 @@ def cmd_element(args, als_json):
 
 
 # ---------------------------------------------------------------- metagegevens
+def _metagegeven_namen(r):
+    """Namen waaronder een regel te vinden is: naam, naam zonder 'heeft', labels in de tabellen."""
+    namen = [r["metagegeven"], re.sub(r"^heeft\s+", "", r["metagegeven"])]
+    return namen + [x["label_in_bron"] for x in (r["uml"], r["ld"]) if x and x.get("label_in_bron")]
+
+
 def metagegevens_van(element_id, naam=None, variant=None):
+    """Geeft (regels, exact). Zonder naam is exact altijd True."""
     regels = laad("metagegevens.json")["regels"]
     res = [r for r in regels if r["element"] == element_id]
     if variant:
         v = sleutel(variant)
         res = [r for r in res if r["variant"] and v in sleutel(r["variant"])]
-    if naam:
-        k = sleutel(naam)
-        exact = [r for r in res if sleutel(r["metagegeven"]) == k
-                 or sleutel(r["metagegeven"]).replace("heeft", "") == k
-                 or any(sleutel(x.get("label_in_bron", "")) == k for x in (r["uml"] or {}, r["ld"] or {}))]
-        if not exact:
-            exact = [r for r in res if k in sleutel(r["metagegeven"])]
-        res = exact
-    return res
+    if not naam:
+        return res, True
+    return exact_of_deel(res, sleutel(naam), _metagegeven_namen)
 
 
 def markdown_tabel(element_id):
     """Tabel zoals opgenomen in modelelementen/<id>.md (gegenereerd blok)."""
-    regels = metagegevens_van(element_id)
+    regels, _ = metagegevens_van(element_id)
     if not regels:
         return "_MIM 1.2 geeft voor dit element geen eigen metagegevenstabel in §3.2 of §4.3._\n"
     varianten = []
@@ -254,16 +277,16 @@ def cmd_metagegeven(args, als_json):
     if e is None:
         return niet_gevonden(f"'{pos[0]}' is geen MIM 1.2-modelelement in deze kennisbank.", als_json)
     naam = " ".join(pos[1:]) if len(pos) > 1 else None
-    res = metagegevens_van(e["id"], naam, variant)
+    res, exact = metagegevens_van(e["id"], naam, variant)
     if not res:
         if naam:
-            return niet_gevonden(f"Metagegeven '{naam}' staat niet in de tabellen van MIM 1.2 voor {e['naam']} "
-                                 f"(§{', §'.join(e['paragrafen']['uml'] + e['paragrafen']['ld'])}). "
-                                 "Dat betekent: niet toegestaan voor dit element, tenzij een extensie het toevoegt.", als_json)
+            return niet_in_tabel(e, naam, variant, als_json)
         return niet_gevonden(f"MIM 1.2 geeft voor {e['naam']} geen metagegevenstabel.", als_json)
     if als_json:
-        print(json.dumps(res, ensure_ascii=False, indent=1))
+        print(json.dumps(met_match(res, exact), ensure_ascii=False, indent=1))
         return 0
+    if not exact:
+        waarschuw_deel(naam, sorted({r["metagegeven"] for r in res}), als_json)
     print(f"Metagegevens van {e['naam']} volgens MIM 1.2 (§3.2 UML, §4.3 LD):\n")
     for r in res:
         v = f" [{r['variant']}]" if r["variant"] else ""
@@ -284,19 +307,48 @@ def cmd_metagegeven(args, als_json):
     return 0
 
 
+def niet_in_tabel(e, naam, variant, als_json):
+    """Metagegeven niet gevonden bij dit element: bestaat het elders in MIM 1.2?"""
+    k = sleutel(naam)
+    elders = [r for r in laad("metagegevens.json")["regels"]
+              if any(sleutel(n) == k for n in _metagegeven_namen(r))]
+    tabellen = "§" + ", §".join(e["paragrafen"]["uml"] + e["paragrafen"]["ld"])
+    if not elders:
+        bekend = sorted({r["metagegeven"] for r in laad("metagegevens.json")["regels"]})
+        bijna = difflib.get_close_matches(naam, bekend, n=3, cutoff=0.6)
+        return niet_gevonden(f"'{naam}' is geen metagegeven in de tabellen van MIM 1.2."
+                             + (f" Bedoelde u: {', '.join(bijna)}?" if bijna else "")
+                             + " Gebruik 'lijst metagegevens' of 'zoek'.", als_json)
+    mg = elders[0]["metagegeven"]
+    bij = sorted({zoek_element(r["element"])["naam"] for r in elders if zoek_element(r["element"])})
+    v = f" (variant {variant})" if variant else ""
+    melding = (f"Het metagegeven {mg} staat niet in de tabel van {e['naam']}{v} ({tabellen}); "
+               f"wel bij: {', '.join(bij)}. MIM 1.2 noemt per element alleen de metagegevens die het "
+               "heeft; een verbod staat er niet letterlijk. Zeg dat het niet in de tabel staat, "
+               "niet dat het verboden is. Een extensie kan het toevoegen.")
+    if als_json:
+        print(json.dumps({"gevonden": False, "in_tabel": False, "metagegeven": mg, "element": e["naam"],
+                          "wel_bij": bij, "tabellen": tabellen, "melding": melding}, ensure_ascii=False))
+    else:
+        print("NIET IN DE TABEL: " + melding)
+    return 4
+
+
 def cmd_waarden(args, als_json):
     if not args:
         return gebruik()
     naam = " ".join(a for a in args if not a.startswith("--"))
     k = sleutel(naam)
     w = laad("waardebereik.json")["metagegevens"]
-    res = [x for x in w if sleutel(x["metagegeven"]) == k] or [x for x in w if k in sleutel(x["metagegeven"])]
+    res, exact = exact_of_deel(w, k, lambda x: [x["metagegeven"]])
     if not res:
         return niet_gevonden(f"Voor '{naam}' legt MIM 1.2 geen waardebereik of default vast in §2.4.5 "
                              "(of het metagegeven bestaat niet). Zie metagegevens.md.", als_json)
     if als_json:
-        print(json.dumps(res, ensure_ascii=False, indent=1))
+        print(json.dumps(met_match(res, exact), ensure_ascii=False, indent=1))
         return 0
+    if not exact:
+        waarschuw_deel(naam, [x["metagegeven"] for x in res], als_json)
     for x in res:
         print(x["metagegeven"])
         if x.get("waarden"):

@@ -108,7 +108,11 @@ Eén bestand per MIM-metaclass in `modelelementen/`, met steeds dezelfde opbouw:
 
 ## Scripts
 
-Alleen Python-standaardbibliotheek. Draai vanuit de map van deze skill. Optie `--json` geeft machineleesbare uitvoer. Exitcode 1 en de tekst "NIET GEVONDEN" betekenen: het bestaat niet in MIM 1.2 of niet in de kennisbank. Pas dan grondregel 4 toe.
+Alleen Python-standaardbibliotheek. Draai vanuit de map van deze skill. Optie `--json` geeft machineleesbare uitvoer. Zo lees je de uitvoer:
+
+- Exitcode 1, "NIET GEVONDEN": het bestaat niet in MIM 1.2 of niet in de kennisbank. Pas grondregel 4 toe.
+- Exitcode 4, "NIET IN DE TABEL": het metagegeven bestaat, maar staat niet in de tabel van dit element. Zeg dat het niet in de tabel staat; noem het niet verboden.
+- "LET OP: geen exacte match" (met `--json`: `"match": "deel"`): het script vond iets op een deel van de naam. Controleer of dat het bedoelde item is voordat je het gebruikt.
 
 ```bash
 python3 scripts/mim.py paragraaf 2.3.2.1            # letterlijke tekst van §2.3.2.1
