@@ -52,6 +52,14 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def index_json(index):
+    """Eén paragraaf per regel: klein, en toch met grep of het oog te doorzoeken."""
+    kop = {k: v for k, v in index.items() if k != "paragrafen"}
+    regels = [json.dumps(p, ensure_ascii=False) for p in index["paragrafen"]]
+    return (json.dumps(kop, ensure_ascii=False, indent=1)[:-2]
+            + ',\n "paragrafen": [\n  ' + ",\n  ".join(regels) + "\n ]\n}\n")
+
+
 def zonder_codeblokken(tekst):
     uit, binnen = [], False
     for r in tekst.split("\n"):
@@ -135,7 +143,7 @@ def main():
     index = {
         "about": "Index van alle genummerde paragrafen van MIM 1.2 (vastgestelde versie 13 juni 2024). "
                  "De tekst zelf zit niet in de skill: scripts/mim.py paragraaf <nr> haalt hem op uit de "
-                 "vastgepinde bron, of open 'url'. Gegenereerd door tools/mim-kennis/check_citaten.py.",
+                 "vastgepinde bron, of open <publicatie>#<anker>. Gegenereerd door tools/mim-kennis/check_citaten.py.",
         "publicatie": mim_bron.PUBLICATIE,
         "bron": f"https://github.com/{mim_bron.REPO}/tree/{mim_bron.COMMIT}",
         "licentie": "CC BY 4.0",
@@ -143,8 +151,7 @@ def main():
     }
     if "--schrijf-index" in sys.argv:
         with open(INDEX, "w", encoding="utf-8") as f:
-            json.dump(index, f, ensure_ascii=False, indent=1)
-            f.write("\n")
+            f.write(index_json(index))
     elif not os.path.exists(INDEX):
         fout("data/paragrafen.json", "ontbreekt; draai met --schrijf-index")
     else:

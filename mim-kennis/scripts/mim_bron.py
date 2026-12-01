@@ -211,8 +211,19 @@ def alle_paragrafen(netwerk=True, bestanden=None):
 
 def index(netwerk=True):
     """Compacte index zonder tekst, voor data/paragrafen.json."""
-    return [{k: s[k] for k in ("nr", "titel", "anker", "bestand")}
+    return [{k: s[k] for k in ("nr", "titel", "anker")}
             for s in sorted(alle_paragrafen(netwerk).values(), key=lambda s: _sorteer(s["nr"]))]
+
+
+def bestand_van(nr):
+    """Het bronbestand waar paragraaf nr in staat, of None (6 Bijlagen, 7 Conformiteit)."""
+    delen = nr.split(".")
+    for bestand, h, _ in HOOFDSTUKKEN:
+        if delen[0] == h:
+            return bestand
+    if delen[0] == BIJLAGEN_NR and len(delen) > 1:
+        return BIJLAGEN[int(delen[1]) - 1]
+    return None
 
 
 def _sorteer(nr):

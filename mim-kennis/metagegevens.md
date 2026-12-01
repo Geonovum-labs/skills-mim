@@ -18,7 +18,7 @@ Inhoud van dit bestand:
 4. Metagegevens die vaak verkeerd worden begrepen
 5. Definitie en toepassing per metagegeven (gegenereerd)
 
-Per modelelement staat de tabel in het bestand van dat element in de map modelelementen/ (paragraaf 4). De gegevens zelf staan in `data/metagegevens.json` en `data/metagegevens.csv`. Opzoeken: `python3 scripts/mim.py metagegeven <element> [<metagegeven>]`.
+Per modelelement staat de tabel in het bestand van dat element in de map modelelementen/ (paragraaf 4). De gegevens zelf staan in `data/metagegevens.json`. Opzoeken: `python3 scripts/mim.py metagegeven <element> [<metagegeven>]`.
 
 ## 1. Wat metagegevens zijn
 
@@ -121,7 +121,7 @@ Eigen uitleg, met de paragraaf waarop hij steunt.
 
 ## 5. Definitie en toepassing per metagegeven
 
-Gegenereerd uit de tekst van MIM 1.2 door `beheer/bouw/maak_metagegevens_definities.py`. Niet met de hand wijzigen.
+Letterlijke definities uit MIM 1.2. `tools/mim-kennis/check_citaten.py` controleert ze tegen de bron.
 
 <!-- BEGIN GEGENEREERD: definities-metagegevens -->
 ### Metagegevens van het informatiemodel (§2.4.1)

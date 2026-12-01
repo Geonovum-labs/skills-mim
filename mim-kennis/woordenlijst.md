@@ -8,7 +8,7 @@ status: toelichtend
 
 # Woordenlijst
 
-Gegenereerd uit `data/woordenlijst.json` door `beheer/bouw/maak_woordenlijst.py`. Niet met de hand wijzigen.
+De tabellen komen uit `data/woordenlijst.json`. Wijzig de data en draai `tools/mim-kennis/check_kennisbank.py --schrijf`; niet met de hand wijzigen.
 
 Gebruik: zoek de term, een synoniem of de Engelse term op en open het genoemde bestand. Met Python: `python3 scripts/mim.py zoek <term>`.
 

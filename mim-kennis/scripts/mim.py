@@ -60,8 +60,7 @@ def paragraaf_tekst(nr, met_sub=False):
     index = laad_index()
     if nr not in index:
         return None
-    nodig = {i["bestand"] for k, i in index.items()
-             if (k == nr or k.startswith(nr + ".")) and i["bestand"]}
+    nodig = {mim_bron.bestand_van(k) for k in index if k == nr or k.startswith(nr + ".")} - {None}
     par = mim_bron.alle_paragrafen(bestanden=nodig)
     p = par[nr]
     xref = {i["anker"]: mim_bron.xref_tekst(k, i["titel"]) for k, i in index.items()}

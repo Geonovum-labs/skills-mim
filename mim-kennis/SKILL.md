@@ -130,7 +130,7 @@ De volledige MIM-tekst zit niet in deze skill. `paragraaf` haalt hem op uit de v
 | `paragraaf <nr>` | Zoek `<nr>` op in `data/paragrafen.json`: staat hij er niet in, dan bestaat hij niet. Met internet: open `https://docs.geostandaarden.nl/mim/def-st-mim-20240613/#<anker>`. Zonder internet: citeer alleen wat in de kennisbank staat. |
 | `zoek <term>` | Zoek in `woordenlijst.md` in de kolommen Term, Ook genoemd en Engels. |
 | `element <naam>` | Open `modelelementen/<naam>.md`, of zoek in `data/elementen.json`. |
-| `metagegeven <element> …` | Tabel in paragraaf 4 van `modelelementen/<element>.md`, of `data/metagegevens.csv` (kolommen `element` en `metagegeven`, scheidingsteken `;`). |
+| `metagegeven <element> …` | Tabel in paragraaf 4 van `modelelementen/<element>.md`. |
 | `waarden <metagegeven>` | Tabel in paragraaf 3 van `metagegevens.md`, of `data/waardebereik.json`. |
 
 ## Antwoordsjabloon
@@ -186,6 +186,6 @@ Deze skill kent alleen MIM 1.2. Vraagt iemand of er een nieuwere versie is, zeg 
 ## Over deze kennisbank
 
 - Bron: MIM 1.2, vastgestelde versie 13 juni 2024, Geonovum. Licentie van de MIM-tekst: CC BY 4.0. Citaten in de kennisbank zijn gecontroleerd tegen de markdown in Geonovum/MIM-Werkomgeving op commit `3130c277ec` (de vastgestelde versie).
-- Gegevens: `data/paragrafen.json` (index van alle paragrafen, zonder tekst), `data/elementen.json`, `data/metagegevens.json` en `.csv`, `data/waardebereik.json`, `data/woordenlijst.json`. Elk bestand begint met een veld `about`.
+- Gegevens: `data/paragrafen.json` (index van alle paragrafen, zonder tekst), `data/elementen.json`, `data/metagegevens.json`, `data/waardebereik.json`, `data/woordenlijst.json`. Elk bestand begint met een veld `about`.
 - Linked Data-bestanden uit de werkbron: `assets/mim.ttl`, `assets/mim-shapes.ttl`.
 - Beheer en herbouwen: `LEESMIJ.md`.
